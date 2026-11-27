@@ -98,6 +98,7 @@ nav{border-color:var(--line)}
       <button data-t="library">Thư viện</button>
       <button data-t="lookup">Tra từ</button>
       <button data-t="read">Đọc hiểu</button>
+      <button data-t="speak">Luyện nói</button>
       <button data-t="words">Từ vựng</button>
     </nav>
     <main id="main"></main>
@@ -316,7 +317,9 @@ function importXlsx(buf) {
     const en = String(r[0] ?? '').trim(), vi = String(r[1] ?? '').trim(), ex = String(r[2] ?? '').trim();
     if (!en || !vi) return;
     if (i === 0 && /^(english|tiếng anh|tieng anh|word|term|từ vựng|từ)$/i.test(en)) return;
-    upsert(en, vi, ex) ? add++ : upd++;
+    const sd = String(r[3] ?? '').trim(), isNew = upsert(en, vi, ex);
+    if (sd) { const w = S.words.find(x => x.en.toLowerCase() === en.toLowerCase()); if (w && !w.set) w.set = sd; }
+    isNew ? add++ : upd++;
   });
   save(); render(); toast(`Đã thêm ${add} từ mới, cập nhật ${upd} từ.`);
 }
@@ -332,6 +335,8 @@ function tpl() {
 }
 </script>
 <script src="data.js"></script>
+<script src="data_more.js"></script>
 <script src="extra.js"></script>
+<script src="speak.js"></script>
 </body>
 </html>
