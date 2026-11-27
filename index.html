@@ -1,12 +1,11 @@
 <!doctype html>
 <html lang="vi">
 <head>
-<meta charset="utf-8"> 
+<meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Lá Từ Vựng – Học tiếng Anh</title>
 <style>
-:root{--bg:#eef3f0;--ink:#16212b;--mute:#64727d;--card:#fff;--line:#d5dfd9;--g:#2f8f5b;--gd:#1f6b42;--bark:#5b4636;--amber:#d9822b;--bad:#c2452f;--ok:#2f8f5b}
-@media(prefers-color-scheme:dark){:root{--bg:#10171c;--ink:#e6eee9;--mute:#8d9ba5;--card:#18222a;--line:#2a3842;--g:#52b883;--gd:#7ad3a3;--bark:#9a7b63;--amber:#f0a255;--bad:#ee7a63;--ok:#52b883}}
+:root{--bg:#07090b;--ink:#e8f0ec;--mute:#8794a0;--card:rgba(17,23,27,.74);--line:rgba(255,255,255,.1);--g:#4fd391;--gd:#7be6b0;--bark:#b09074;--amber:#f0a255;--bad:#ee7a63;--ok:#4fd391;color-scheme:dark}
 *{box-sizing:border-box}html,body{margin:0}
 body{background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;min-height:100vh}
 .serif{font-family:"Iowan Old Style",Palatino,"Palatino Linotype",Georgia,serif}
@@ -59,6 +58,17 @@ td,th{padding:.5rem .4rem;border-bottom:1px solid var(--line);text-align:left;ve
 .st{font-size:.78rem;border-radius:6px;padding:.1rem .45rem;border:1px solid var(--line)}
 .st.mastered{color:var(--ok);border-color:var(--ok)}.st.relearn{color:var(--amber);border-color:var(--amber)}
 #toast{position:fixed;left:50%;bottom:1.5rem;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:.7rem 1.1rem;border-radius:10px;z-index:9}
+html{background:#07090b}
+body{background:transparent}
+body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background:radial-gradient(900px 520px at 10% -10%,rgba(79,211,145,.22),transparent 60%),radial-gradient(700px 480px at 100% 8%,rgba(90,140,255,.17),transparent 60%),linear-gradient(115deg,transparent 40%,rgba(255,255,255,.05) 48%,transparent 56%),linear-gradient(115deg,transparent 64%,rgba(79,211,145,.08) 70%,transparent 76%),#07090b}
+body::after{content:"";position:fixed;top:-20%;left:-60%;width:50%;height:140%;z-index:-1;pointer-events:none;background:linear-gradient(100deg,transparent,rgba(255,255,255,.05),transparent);transform:skewX(-18deg);animation:sweep 16s linear infinite}
+@keyframes sweep{to{left:130%}}
+@media(prefers-reduced-motion:reduce){body::after{animation:none}}
+.btn{color:#04140c}.btn.ghost{color:var(--ink)}
+.card{backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+header h1{text-shadow:0 0 18px rgba(79,211,145,.5)}
+.lf{filter:drop-shadow(0 0 3px rgba(79,211,145,.55))}
+nav{border-color:var(--line)}
 </style>
 </head>
 <body>
@@ -85,6 +95,9 @@ td,th{padding:.5rem .4rem;border-bottom:1px solid var(--line);text-align:left;ve
       <button data-t="tree">Cây của tôi</button>
       <button data-t="study">Học &amp; kiểm tra</button>
       <button data-t="relearn">Học lại<span class="badge" id="rb" hidden></span></button>
+      <button data-t="library">Thư viện</button>
+      <button data-t="lookup">Tra từ</button>
+      <button data-t="read">Đọc hiểu</button>
       <button data-t="words">Từ vựng</button>
     </nav>
     <main id="main"></main>
@@ -159,7 +172,7 @@ function render() {
   hdr();
   const m = $('#main');
   if (S.sess && S.tab === 'study') return renderSess();
-  ({ tree: vTree, study: vStudy, relearn: vRelearn, words: vWords })[S.tab](m);
+  ({ tree: vTree, study: vStudy, relearn: vRelearn, words: vWords, ...(window.EXTRA_VIEWS || {}) })[S.tab](m);
 }
 function hdr() {
   $('#leaf').textContent = '🍃 ' + mastered();
@@ -212,6 +225,7 @@ function vStudy(m) {
 function start2(mode) { const src = (document.querySelector('input[name=src]:checked') || {}).value || 'left'; begin(mode, src); }
 function begin(mode, src) {
   let pool = src === 'relearn' ? relearn() : src === 'all' ? S.words : S.words.filter(w => w.st !== 'mastered');
+  if (S.setFilter) { pool = pool.filter(w => w.set === S.setFilter); S.setFilter = null; }
   if (!pool.length) return toast('Không có từ nào để học.');
   if (mode === 'quiz' && S.words.length < 2) mode = 'flash';
   S.tab = 'study'; S.sess = { mode, queue: shuffle(pool).slice(0, 20), i: 0, ok: 0, bad: 0, flip: false, req: new Set(), opts: null, done: false };
@@ -317,5 +331,7 @@ function tpl() {
   const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, 'Từ vựng'); XLSX.writeFile(wb, 'mau_tu_vung.xlsx');
 }
 </script>
+<script src="data.js"></script>
+<script src="extra.js"></script>
 </body>
 </html>
