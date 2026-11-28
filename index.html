@@ -137,15 +137,15 @@ const relearn = () => S.words.filter(w => w.st === 'relearn');
 
 /* ---------- Lưu trữ ---------- */
 async function load() {
-  if (FB) { const d = await db.doc('users/' + S.user.uid).get(); S.words = d.exists ? (d.data().words || []) : []; }
-  else { try { S.words = JSON.parse(localStorage.getItem('words_' + S.user.uid) || '[]'); } catch (e) { S.words = []; } }
+  if (FB) { const d = await db.doc('users/' + S.user.uid).get(); S.words = d.exists ? (d.data().words || []) : []; S.read = d.exists ? (d.data().read || []) : []; }
+  else { try { S.words = JSON.parse(localStorage.getItem('words_' + S.user.uid) || '[]'); } catch (e) { S.words = []; } try { S.read = JSON.parse(localStorage.getItem('read_' + S.user.uid) || '[]'); } catch (e) { S.read = []; } }
 }
 let timer;
 function save() {
   clearTimeout(timer);
   timer = setTimeout(() => {
-    if (FB) db.doc('users/' + S.user.uid).set({ words: S.words, updated: Date.now() }).catch(() => toast('Không lưu được lên đám mây, hãy kiểm tra mạng.'));
-    else { try { localStorage.setItem('words_' + S.user.uid, JSON.stringify(S.words)); } catch (e) {} }
+    if (FB) db.doc('users/' + S.user.uid).set({ words: S.words, read: S.read || [], updated: Date.now() }).catch(() => toast('Không lưu được lên đám mây, hãy kiểm tra mạng.'));
+    else { try { localStorage.setItem('words_' + S.user.uid, JSON.stringify(S.words)); localStorage.setItem('read_' + S.user.uid, JSON.stringify(S.read || [])); } catch (e) {} }
   }, 400);
 }
 function toast(t) { const e = $('#toast'); e.textContent = t; e.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(() => e.hidden = true, 2600); }
@@ -173,7 +173,9 @@ function render() {
   hdr();
   const m = $('#main');
   if (S.sess && S.tab === 'study') return renderSess();
-  ({ tree: vTree, study: vStudy, relearn: vRelearn, words: vWords, ...(window.EXTRA_VIEWS || {}) })[S.tab](m);
+  const view = ({ tree: vTree, study: vStudy, relearn: vRelearn, words: vWords, ...(window.EXTRA_VIEWS || {}) })[S.tab];
+  if (!view) { m.innerHTML = '<div class="card">Tab này chưa tải được. Hãy kiểm tra các file data.js, data_more.js, extra.js, speak.js đã nằm cùng thư mục với index.html trên GitHub chưa, rồi nhấn Ctrl+F5.</div>'; return; }
+  view(m);
 }
 function hdr() {
   $('#leaf').textContent = '🍃 ' + mastered();
@@ -336,7 +338,9 @@ function tpl() {
 </script>
 <script src="data.js"></script>
 <script src="data_more.js"></script>
+<script src="articles.js"></script>
 <script src="extra.js"></script>
 <script src="speak.js"></script>
+<script src="reader.js"></script>
 </body>
 </html>
