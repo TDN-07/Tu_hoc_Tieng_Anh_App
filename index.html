@@ -96,6 +96,7 @@ nav{border-color:var(--line)}
       <button data-t="study">Học &amp; kiểm tra</button>
       <button data-t="relearn">Học lại<span class="badge" id="rb" hidden></span></button>
       <button data-t="library">Thư viện</button>
+      <button data-t="contribute">Đóng góp</button>
       <button data-t="lookup">Tra từ</button>
       <button data-t="read">Đọc hiểu</button>
       <button data-t="speak">Luyện nói</button>
@@ -153,7 +154,7 @@ function toast(t) { const e = $('#toast'); e.textContent = t; e.hidden = false; 
 /* ---------- Đăng nhập ---------- */
 if (FB) {
   firebase.initializeApp(FIREBASE_CONFIG); auth = firebase.auth(); db = firebase.firestore();
-  auth.onAuthStateChanged(u => u ? start({ uid: u.uid, name: u.displayName || u.email }) : showLogin());
+  auth.onAuthStateChanged(u => u ? start({ uid: u.uid, name: u.displayName || u.email, email: u.email }) : showLogin());
 } else {
   $('#modeNote').textContent = 'Chưa cấu hình Firebase: ứng dụng đang ở chế độ thử, dữ liệu chỉ lưu trên trình duyệt này.';
   showLogin();
@@ -164,6 +165,7 @@ $('#out').onclick = () => { if (FB) auth.signOut(); else showLogin(); };
 async function start(u) {
   S.user = u; S.tab = 'tree'; S.sess = null;
   await load();
+  if (window.afterLogin) await window.afterLogin();
   $('#login').hidden = true; $('#app').hidden = false; $('#who').textContent = u.name; render();
 }
 document.querySelectorAll('nav button').forEach(b => b.onclick = () => { S.tab = b.dataset.t; S.sess = null; render(); });
@@ -342,5 +344,7 @@ function tpl() {
 <script src="extra.js"></script>
 <script src="speak.js"></script>
 <script src="reader.js"></script>
+<script src="share.js"></script>
+<script src="community.js"></script>
 </body>
 </html>
