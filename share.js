@@ -19,7 +19,7 @@ window.afterLogin = async () => {
   if (typeof FB === 'undefined' || !FB) return;
   try {
     const d = await db.doc('shared/library').get();
-    SH = d.exists ? { packs: d.data().packs || [], articles: d.data().articles || [] } : { packs: [], articles: [] };
+    SH = d.exists ? { packs: (d.data().packs || []).map(p => ({ ...p, words: (p.words || []).map(w => Array.isArray(w) ? w : [w.e, w.v, w.x || '']) })), articles: (d.data().articles || []).map(a => ({ ...a, kw: (a.kw || []).map(k => Array.isArray(k) ? k : [k.w, k.m]) })) } : { packs: [], articles: [] };
   } catch (e) { console.warn('Không tải được nội dung chia sẻ', e); }
   merge();
   const old = document.querySelector('nav [data-t=share]'); if (old) old.remove();
@@ -29,10 +29,10 @@ window.afterLogin = async () => {
   }
 };
 async function publish(msg) {
-  const body = { packs: SH.packs, articles: SH.articles, updated: Date.now() };
+  const body = { packs: SH.packs.map(p => ({ ...p, words: p.words.map(w => ({ e: w[0], v: w[1], x: w[2] || '' })) })), articles: SH.articles.map(a => ({ ...a, kw: a.kw.map(k => ({ w: k[0], m: k[1] })) })), updated: Date.now() };
   if (new Blob([JSON.stringify(body)]).size > 950000) return toast('Nội dung chia sẻ đã quá lớn (giới hạn khoảng 1 MB). Hãy gỡ bớt.');
   try { await db.doc('shared/library').set(body); merge(); toast(msg); render(); }
-  catch (e) { toast('Không xuất bản được: kiểm tra luật Firestore và email chủ ứng dụng.'); }
+  catch (e) { console.error(e); toast('Không xuất bản được: ' + (e.code === 'permission-denied' ? 'chưa có quyền ghi, hãy kiểm tra luật Firestore và email chủ ứng dụng.' : (e.message || e.code || 'lỗi không rõ'))); }
 }
 
 V.share = m => {

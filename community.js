@@ -14,7 +14,7 @@ async function loadCM() {
   if (!fb()) return;
   try {
     const q = await db.collection('community').orderBy('created', 'desc').limit(100).get();
-    CM = q.docs.map(d => ({ id: d.id, ...d.data() })); merge();
+    CM = q.docs.map(d => { const o = d.data(); return { id: d.id, ...o, words: (o.words || []).map(w => Array.isArray(w) ? w : [w.e, w.v, w.x || '']) }; }); merge();
     if (S.tab === 'library' || S.tab === 'contribute') render();
   } catch (e) { console.warn('Không tải được đóng góp', e); }
 }
@@ -62,14 +62,14 @@ document.addEventListener('click', async e => {
       let title = t.slice(0, 80);
       if (titles.has(title)) title = (title + ' (' + (anon ? 'Ẩn danh' : (S.user.name || 'bạn')) + ')').slice(0, 80);
       if (words.length) {
-        await db.collection('community').add({ uid: S.user.uid, name: anon ? 'Ẩn danh' : String(S.user.name || '').slice(0, 60), title, words, created: Date.now() });
+        await db.collection('community').add({ uid: S.user.uid, name: anon ? 'Ẩn danh' : String(S.user.name || '').slice(0, 60), title, words: words.map(w => ({ e: w[0], v: w[1], x: w[2] || '' })), created: Date.now() });
         titles.add(title); words.forEach(w => known.set(key(w[0]), title));
       }
       added += words.length; removed += dups.length; S.cmRes.push({ title: t, added: words.length, dups });
     }
     await loadCM();
     toast(`Đã gửi ${added} từ mới, loại ${removed} từ trùng hoặc vượt giới hạn.`);
-  } catch (x) { toast('Không gửi được đóng góp: kiểm tra luật Firestore cho mục community.'); }
+  } catch (x) { console.error(x); toast('Không gửi được đóng góp: ' + (x.code === 'permission-denied' ? 'chưa có quyền ghi, hãy cập nhật luật Firestore cho mục community.' : (x.message || x.code || 'lỗi không rõ'))); }
   render();
 });
 })();
