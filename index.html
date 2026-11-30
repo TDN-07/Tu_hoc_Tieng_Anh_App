@@ -100,6 +100,7 @@ nav{border-color:var(--line)}
       <button data-t="lookup">Tra từ</button>
       <button data-t="read">Đọc hiểu</button>
       <button data-t="speak">Luyện nói</button>
+      <button data-t="video">Video</button>
       <button data-t="words">Từ vựng</button>
     </nav>
     <main id="main"></main>
@@ -138,15 +139,15 @@ const relearn = () => S.words.filter(w => w.st === 'relearn');
 
 /* ---------- Lưu trữ ---------- */
 async function load() {
-  if (FB) { const d = await db.doc('users/' + S.user.uid).get(); S.words = d.exists ? (d.data().words || []) : []; S.read = d.exists ? (d.data().read || []) : []; S.game = d.exists ? (d.data().game || null) : null; }
-  else { try { S.words = JSON.parse(localStorage.getItem('words_' + S.user.uid) || '[]'); } catch (e) { S.words = []; } try { S.read = JSON.parse(localStorage.getItem('read_' + S.user.uid) || '[]'); } catch (e) { S.read = []; } try { S.game = JSON.parse(localStorage.getItem('game_' + S.user.uid) || 'null'); } catch (e) { S.game = null; } }
+  if (FB) { const d = await db.doc('users/' + S.user.uid).get(); S.words = d.exists ? (d.data().words || []) : []; S.read = d.exists ? (d.data().read || []) : []; S.game = d.exists ? (d.data().game || null) : null; S.lessons = d.exists ? (d.data().lessons || []) : []; }
+  else { try { S.words = JSON.parse(localStorage.getItem('words_' + S.user.uid) || '[]'); } catch (e) { S.words = []; } try { S.read = JSON.parse(localStorage.getItem('read_' + S.user.uid) || '[]'); } catch (e) { S.read = []; } try { S.game = JSON.parse(localStorage.getItem('game_' + S.user.uid) || 'null'); } catch (e) { S.game = null; } try { S.lessons = JSON.parse(localStorage.getItem('lessons_' + S.user.uid) || '[]'); } catch (e) { S.lessons = []; } }
 }
 let timer;
 function save() {
   clearTimeout(timer);
   timer = setTimeout(() => {
-    if (FB) db.doc('users/' + S.user.uid).set({ words: S.words, read: S.read || [], game: S.game || null, updated: Date.now() }).catch(() => toast('Không lưu được lên đám mây, hãy kiểm tra mạng.'));
-    else { try { localStorage.setItem('words_' + S.user.uid, JSON.stringify(S.words)); localStorage.setItem('read_' + S.user.uid, JSON.stringify(S.read || [])); localStorage.setItem('game_' + S.user.uid, JSON.stringify(S.game || null)); } catch (e) {} }
+    if (FB) db.doc('users/' + S.user.uid).set({ words: S.words, read: S.read || [], game: S.game || null, lessons: S.lessons || [], updated: Date.now() }).catch(() => toast('Không lưu được lên đám mây, hãy kiểm tra mạng.'));
+    else { try { localStorage.setItem('words_' + S.user.uid, JSON.stringify(S.words)); localStorage.setItem('read_' + S.user.uid, JSON.stringify(S.read || [])); localStorage.setItem('game_' + S.user.uid, JSON.stringify(S.game || null)); localStorage.setItem('lessons_' + S.user.uid, JSON.stringify(S.lessons || [])); } catch (e) {} }
   }, 400);
 }
 function toast(t) { const e = $('#toast'); e.textContent = t; e.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(() => e.hidden = true, 2600); }
@@ -313,7 +314,7 @@ function vWords(m) {
 }
 function list() {
   const q = ($('#q').value || '').toLowerCase(), l = S.words.filter(w => (w.en + ' ' + w.vi).toLowerCase().includes(q)).slice(0, 200);
-  $('#list').innerHTML = S.words.length ? `<p class="muted">${S.words.length} từ${S.words.length > 200 ? ' (hiển thị tối đa 200)' : ''}</p><table>${l.map(w => `<tr><td class="serif">${esc(w.en)}</td><td>${esc(w.vi)}</td><td><span class="st ${w.st}">${{ new: 'mới', learning: 'đang học', learned: 'đã học, chờ kiểm tra', relearn: 'học lại', mastered: 'đã thuộc' }[w.st]}</span></td><td><button class="btn ghost" aria-label="Xóa" onclick="del('${w.id}')">✕</button></td></tr>`).join('')}</table>` : '<p class="muted">Chưa có từ nào.</p>';
+  $('#list').innerHTML = S.words.length ? `<p class="muted">${S.words.length} từ${S.words.length > 200 ? ' (hiển thị tối đa 200)' : ''}</p><table>${l.map(w => `<tr><td class="serif">${esc(w.en)}</td><td>${esc(w.vi)}</td><td><span class="st ${w.st}">${{ new: 'mới', learning: 'đang học', learned: 'đã học, chờ kiểm tra', relearn: 'học lại', mastered: 'đã thuộc' }[w.st]}</span></td><td style="white-space:nowrap"><button class="btn ghost" aria-label="Sửa nghĩa" data-act="wedit" data-id="${w.id}">✎</button> <button class="btn ghost" aria-label="Báo sai" data-act="wreport" data-id="${w.id}">⚑</button> <button class="btn ghost" aria-label="Xóa" onclick="del('${w.id}')">✕</button></td></tr>`).join('')}</table>` : '<p class="muted">Chưa có từ nào.</p>';
 }
 const uid = () => Math.random().toString(36).slice(2, 10);
 function upsert(en, vi, ex) {
@@ -354,5 +355,7 @@ function tpl() {
 <script src="share.js"></script>
 <script src="community.js"></script>
 <script src="game.js"></script>
+<script src="moderation.js"></script>
+<script src="video.js"></script>
 </body>
 </html>
