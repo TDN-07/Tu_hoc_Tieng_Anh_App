@@ -2,12 +2,18 @@
 <html lang="vi">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Lá Từ Vựng – Học tiếng Anh</title>
+<link rel="manifest" href="./manifest.json">
+<meta name="theme-color" content="#07090b">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Lá Từ Vựng">
+<link rel="apple-touch-icon" href="./icons/icon-192.png">
 <style>
 :root{--bg:#07090b;--ink:#e8f0ec;--mute:#8794a0;--card:rgba(17,23,27,.74);--line:rgba(255,255,255,.1);--g:#4fd391;--gd:#7be6b0;--bark:#b09074;--amber:#f0a255;--bad:#ee7a63;--ok:#4fd391;color-scheme:dark}
 *{box-sizing:border-box}html,body{margin:0}
-body{background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;min-height:100vh}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;min-height:100vh;padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom)}
 .serif{font-family:"Iowan Old Style",Palatino,"Palatino Linotype",Georgia,serif}
 [hidden]{display:none!important}
 button{font:inherit;color:inherit;cursor:pointer}
@@ -357,5 +363,12 @@ function tpl() {
 <script src="game.js"></script>
 <script src="moderation.js"></script>
 <script src="video.js"></script>
+<script>
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', () => {
+      navigator.serviceWorker.register('./sw.js').catch(err => console.error('SW lỗi:', err));
+    });
+  }
+</script>
 </body>
 </html>
