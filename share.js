@@ -1,6 +1,6 @@
 /* Chia sẻ tài nguyên: chủ ứng dụng xuất bản bộ từ và bài đọc, mọi người dùng đều thấy trong Thư viện và Đọc hiểu. */
 /* BƯỚC BẮT BUỘC: điền email Google của bạn (chữ thường hay hoa đều được), giống email trong luật Firestore. */
-window.OWNER_EMAILS = ['dien-email-google-cua-ban@gmail.com'];
+window.OWNER_EMAILS = window.OWNER_EMAILS || ['dien-email-google-cua-ban@gmail.com'];
 
 (() => {
 const V = window.EXTRA_VIEWS, D = window.DATA;

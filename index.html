@@ -2,18 +2,13 @@
 <html lang="vi">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="manifest" href="manifest.json">
+<meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Lá Từ Vựng – Học tiếng Anh</title>
-<link rel="manifest" href="./manifest.json">
-<meta name="theme-color" content="#07090b">
-<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="Lá Từ Vựng">
-<link rel="apple-touch-icon" href="./icons/icon-192.png">
 <style>
 :root{--bg:#07090b;--ink:#e8f0ec;--mute:#8794a0;--card:rgba(17,23,27,.74);--line:rgba(255,255,255,.1);--g:#4fd391;--gd:#7be6b0;--bark:#b09074;--amber:#f0a255;--bad:#ee7a63;--ok:#4fd391;color-scheme:dark}
 *{box-sizing:border-box}html,body{margin:0}
-body{background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;min-height:100vh;padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom)}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;min-height:100vh}
 .serif{font-family:"Iowan Old Style",Palatino,"Palatino Linotype",Georgia,serif}
 [hidden]{display:none!important}
 button{font:inherit;color:inherit;cursor:pointer}
@@ -110,6 +105,7 @@ nav{border-color:var(--line)}
       <button data-t="words">Từ vựng</button>
     </nav>
     <main id="main"></main>
+    <p class="muted" id="ver" style="text-align:center;margin-top:2rem">Phiên bản v2026.12.01 · giao diện Video mới</p>
   </div>
 </div>
 <div id="toast" hidden></div>
@@ -352,6 +348,7 @@ function tpl() {
   const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, 'Từ vựng'); XLSX.writeFile(wb, 'mau_tu_vung.xlsx');
 }
 </script>
+<script src="config.js"></script>
 <script src="data.js"></script>
 <script src="data_more.js"></script>
 <script src="articles.js"></script>
@@ -363,12 +360,6 @@ function tpl() {
 <script src="game.js"></script>
 <script src="moderation.js"></script>
 <script src="video.js"></script>
-<script>
-  if ('serviceWorker' in navigator) {
-    window.addEventListener('load', () => {
-      navigator.serviceWorker.register('./sw.js').catch(err => console.error('SW lỗi:', err));
-    });
-  }
-</script>
+<script>if ('serviceWorker' in navigator) addEventListener('load', () => navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then(r => r.update()).catch(() => {}));</script>
 </body>
 </html>
