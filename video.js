@@ -18,6 +18,7 @@ const fmt = t => Math.floor(t / 60) + ':' + String(Math.floor(t % 60)).padStart(
 const ytId = u => { const m = String(u || '').match(/(?:youtu\.be\/|v=|embed\/|shorts\/|live\/)([\w-]{11})/); return m ? m[1] : ''; };
 const wordsOf = t => String(t).split(' ').filter(Boolean);
 const tokOf = w => norm(w).replace(/ /g, '');
+const apiUrl = id => { let a = String(window.TRANSCRIPT_API || '').trim(); if (a && !/^https?:\/\//i.test(a)) a = 'https://' + a; return a + (a.includes('?') ? '&' : '?') + 'v=' + id; };
 const getJ = u => fetch(u).then(r => r.ok ? r.json() : Promise.reject());
 const newPl = lesson => ({ lesson, rate: 1, tab: 'dict', i: 0, checked: false, ok: false, typed: '', res: '', hint: false, scores: [], showSet: false, stopAt: null, ready: false, yt: null, loading: false, err: null });
 
@@ -31,7 +32,13 @@ function parseSubs(txt) {
     if (s != null && e != null && en) out.push({ s, e, en });
   });
   if (out.length) return out;
-  const rows = txt.split('\n').map(x => x.trim()).filter(Boolean), timed = rows.map(r => r.match(/^(\d+:\d{2}(?::\d{2})?)\s+(.+)$/));
+  const rows = txt.split('\n').map(x => x.trim()).filter(Boolean), stamp = /^(?:\d+:)?\d{1,2}:\d{2}$/;
+  if (rows.filter(r => stamp.test(r)).length >= 2) {
+    const t = []; let cur = null;
+    rows.forEach(r => { if (stamp.test(r)) { cur = { s: tsec(r), en: null }; t.push(cur); } else if (cur && cur.en == null) cur.en = clean(r); });
+    const c = t.filter(x => x.en); if (c.length >= 2) return c.map((x, i) => ({ s: x.s, e: i + 1 < c.length ? c[i + 1].s : x.s + 5, en: x.en }));
+  }
+  const timed = rows.map(r => r.match(/^(\d+:\d{2}(?::\d{2})?)\s+(.+)$/));
   if (timed.filter(Boolean).length >= 2) { const t = timed.filter(Boolean).map(m => ({ s: tsec(m[1]), en: clean(m[2]) })); return t.map((x, i) => ({ s: x.s, e: i + 1 < t.length ? t[i + 1].s : x.s + 5, en: x.en })); }
   return rows.map(en => ({ en: clean(en) })).filter(x => x.en);
 }
@@ -104,7 +111,7 @@ V.video = m => {
     m.innerHTML = `<div class="card"><h2 class="serif" style="margin:0 0 .3rem">Học qua video YouTube</h2>
       <p class="muted" style="margin:0 0 .6rem">Dán link YouTube: video hiện ngay, bên dưới là khu nghe chép chính tả từng câu để vừa xem vừa luyện.</p>
       <div class="row"><input type="text" id="vlink" placeholder="https://www.youtube.com/watch?v=…"><button class="btn" data-act="vlink">Mở video</button></div>
-      ${window.TRANSCRIPT_API ? '' : '<p class="muted" style="margin:.6rem 0 0">⚠ Chưa cài máy chủ lấy phụ đề tự động (xem hướng dẫn cài Worker). Khi chưa cài, bạn vẫn xem được video và dán phụ đề thủ công.</p>'}</div>
+      ${String(window.TRANSCRIPT_API || '').trim() ? '<p style="margin:.6rem 0 0"><button class="btn ghost" data-act="vdiag">🔧 Kiểm tra kết nối Worker</button></p><div id="vdiag" class="muted" style="margin-top:.4rem" aria-live="polite"></div>' : '<p class="muted" style="margin:.6rem 0 0">⚠ Chưa cài máy chủ lấy phụ đề tự động: ô <code>TRANSCRIPT_API</code> trong file config.js đang trống. Khi chưa cài, bạn vẫn xem được video và dán phụ đề thủ công.</p>'}</div>
       ${S.lessons.length ? '<h3 class="serif">Bài của tôi</h3>' + S.lessons.map((x, i) => lessonRow(x, i, 1)).join('') : ''}
       <h3 class="serif">Bài mẫu (giọng đọc máy)</h3>${SAMPLES.map((x, i) => lessonRow(x, i)).join('')}`;
     const inp = document.getElementById('vlink'); if (inp) inp.onkeydown = e => { if (e.key === 'Enter') openFromInput(); };
@@ -119,8 +126,8 @@ V.video = m => {
 const openFromInput = () => { const id = ytId(document.getElementById('vlink').value); if (!id) return toast('Link YouTube chưa đúng.'); openVideo(id); };
 
 function manualBox() {
-  const msg = { noapi: 'Chưa cài máy chủ lấy phụ đề tự động, nên app chưa tạo được các ô luyện tập. Bạn có thể cài Worker (chỉ cần dán link là có bài) hoặc dán phụ đề vào đây.', nocap: 'Video này không có phụ đề để tạo bài. Bạn có thể dán phụ đề thủ công.', fail: 'Không lấy được phụ đề tự động (YouTube có thể đang chặn hoặc máy chủ chưa chạy). Hãy dán phụ đề thủ công.' }[Pl.err] || 'Hãy dán phụ đề để tạo bài luyện tập.';
-  return `<div class="card"><b>Chưa có phụ đề</b><p class="muted">${msg}</p><p class="muted">Dán file .srt/.vtt hoặc từng dòng dạng <code>0:05 nội dung</code>. Trên YouTube: bấm ⋯ dưới video, chọn "Mở bản chép lời" rồi sao chép.</p>
+  const msg = { noapi: 'App chưa được nối với Worker nên chưa tự lấy được phụ đề (ô TRANSCRIPT_API trong file config.js đang trống, hoặc file config.js chưa được tải lên GitHub). Khi nối xong, chỉ cần dán link là có ô luyện tập. Trong lúc chờ, bạn làm theo 3 bước bên dưới.', nocap: 'Video này không có phụ đề để tạo bài. Bạn có thể dán phụ đề thủ công.', fail: 'Không lấy được phụ đề tự động (YouTube có thể đang chặn hoặc máy chủ chưa chạy). Hãy dán phụ đề thủ công.' }[Pl.err] || 'Hãy dán phụ đề để tạo bài luyện tập.';
+  return `<div class="card"><b>Chưa có phụ đề</b><p class="muted">${msg}</p>${Pl.detail ? `<p class="muted" style="word-break:break-word">Chi tiết kỹ thuật: ${esc(Pl.detail)}</p>` : ''}<ol class="muted" style="margin:.2rem 0 .8rem;padding-left:1.2rem"><li>Trên YouTube, bấm <b>⋯</b> dưới video, chọn <b>"Mở bản chép lời"</b> (Show transcript).</li><li>Bôi đen toàn bộ khung chép lời rồi sao chép (Ctrl+C, hoặc chạm giữ rồi chọn Sao chép trên điện thoại).</li><li>Quay lại đây và <b>dán vào ô bên dưới</b>: bài luyện tập tự hiện ra, không cần bấm thêm gì.</li></ol>
     <textarea id="vpe" rows="7" placeholder="Phụ đề tiếng Anh" style="width:100%;font:inherit;padding:.6rem;border-radius:8px"></textarea>
     <textarea id="vpv" rows="4" placeholder="Phụ đề tiếng Việt (không bắt buộc)" style="width:100%;margin-top:.5rem;font:inherit;padding:.6rem;border-radius:8px"></textarea>
     <button class="btn" style="margin-top:.6rem" data-act="vpsave">Tạo bài luyện tập</button></div>`;
@@ -128,7 +135,7 @@ function manualBox() {
 function drawPrac() {
   const box = document.getElementById('vprac'); if (!box || !Pl) return;
   if (Pl.loading) { box.innerHTML = '<div class="card">Đang lấy phụ đề của video…</div>'; return; }
-  if (!Pl.lesson.lines.length) { box.innerHTML = manualBox(); return; }
+  if (!Pl.lesson.lines.length) { box.innerHTML = manualBox(); const pe = document.getElementById('vpe'); if (pe) pe.onpaste = () => setTimeout(() => makeFromPaste(true), 80); return; }
   box.innerHTML = `<div class="vtabs"><button class="${Pl.tab === 'dict' ? 'on' : ''}" data-act="vtab" data-k="dict">Chép chính tả</button><button class="${Pl.tab === 'full' ? 'on' : ''}" data-act="vtab" data-k="full">Toàn bộ phụ đề</button></div>` + (Pl.tab === 'full' ? fullView() : dictView());
   wire();
 }
@@ -173,18 +180,44 @@ function check() {
 async function openVideo(id) {
   const have = S.lessons.find(x => x.vid === id && x.lines && x.lines.length);
   leave(); if (have) { Pl = newPl(have); return render(); }
-  const lesson = { id: 'u' + uid(), title: 'Video YouTube', vid: id, auto: 1, lines: [] }, me = Pl = newPl(lesson), api = window.TRANSCRIPT_API;
+  const lesson = { id: 'u' + uid(), title: 'Video YouTube', vid: id, auto: 1, lines: [] }, me = Pl = newPl(lesson), api = String(window.TRANSCRIPT_API || '').trim();
   me.loading = !!api; if (!api) me.err = 'noapi'; render();
   fetch('https://www.youtube.com/oembed?url=' + encodeURIComponent('https://www.youtube.com/watch?v=' + id) + '&format=json').then(r => r.json()).then(j => { if (!lesson.lines.length && j.title) { lesson.title = clean(j.title).slice(0, 80); const t = document.getElementById('vtitle'); if (t && Pl === me) t.textContent = lesson.title; } }).catch(() => {});
   if (!api) return;
   try {
-    const r = await fetch(api + (api.includes('?') ? '&' : '?') + 'v=' + id), data = await r.json().catch(() => ({}));
-    if (data.error === 'no_captions') throw 'nocap';
-    if (!r.ok || data.error) throw 'fail';
-    const lines = buildLines(data); if (lines.length < 3) throw 'fail';
-    if (data.title) lesson.title = clean(data.title).slice(0, 80); lesson.lines = lines; S.lessons.push(lesson); save(); me.err = null;
-  } catch (e) { me.err = e === 'nocap' ? 'nocap' : 'fail'; }
+    const r = await fetch(apiUrl(id)), data = await r.json().catch(() => null);
+    if (!data) { me.detail = 'HTTP ' + r.status + ': địa chỉ này không trả về dữ liệu của Worker (kiểm tra lại TRANSCRIPT_API trong config.js).'; throw 'fail'; }
+    if (data.error === 'no_captions') { me.detail = 'YouTube không trả về phụ đề nào cho video này. ' + JSON.stringify(data.attempts || []); throw 'nocap'; }
+    if (!r.ok || data.error) { me.detail = 'HTTP ' + r.status + ' · ' + (data.error || '') + ' · ' + JSON.stringify(data.attempts || []); throw 'fail'; }
+    const lines = buildLines(data); if (lines.length < 3) { me.detail = 'Chỉ lấy được ' + lines.length + ' câu từ phụ đề.'; throw 'fail'; }
+    if (data.title) lesson.title = clean(data.title).slice(0, 80); lesson.lines = lines; S.lessons.push(lesson); save(); me.err = null; me.detail = null;
+  } catch (e) {
+    me.err = e === 'nocap' ? 'nocap' : 'fail';
+    if (typeof e !== 'string') me.detail = 'Không kết nối được tới Worker (' + (e && e.message || e) + '). Thường do địa chỉ sai, thiếu https://, hoặc Worker chưa Deploy.';
+  }
   me.loading = false; if (Pl === me) { const t = document.getElementById('vtitle'); if (t) t.textContent = lesson.title; drawPrac(); }
+}
+async function diag() {
+  const out = document.getElementById('vdiag'), id = ytId(document.getElementById('vlink').value);
+  if (!id) { out.textContent = 'Hãy dán link MỘT video cụ thể (có phụ đề) vào ô phía trên rồi bấm lại.'; return; }
+  const url = apiUrl(id); out.textContent = 'Đang gọi ' + url + ' …';
+  try {
+    const r = await fetch(url), txt = await r.text(); let j = null; try { j = JSON.parse(txt); } catch (e) {}
+    if (!j) out.innerHTML = `HTTP ${r.status}: Worker không trả về JSON, có thể địa chỉ sai. Nội dung đầu: ${esc(txt.slice(0, 120))}`;
+    else if (j.error) out.innerHTML = `HTTP ${r.status}, lỗi: <b>${esc(j.error)}</b><br>Chi tiết: ${esc(JSON.stringify(j.attempts || []))}`;
+    else out.innerHTML = `✔ Worker hoạt động: ${j.cues.length} đoạn phụ đề (${esc(j.lang)}${j.auto ? ', tự động' : ''}), bản dịch tiếng Việt: ${j.vi ? 'có' : 'không có'}, cách lấy: ${esc(j.client || '')}`;
+  } catch (e) { out.innerHTML = `Không kết nối được tới Worker (${esc(e.message || e)}). Thường do địa chỉ sai, thiếu https://, hoặc Worker chưa Deploy.`; }
+}
+function makeFromPaste(auto) {
+  if (!Pl) return;
+  const g = id => (document.getElementById(id) || {}).value || '';
+  let lines = parseSubs(g('vpe'));
+  if (!lines.length) { if (!auto) toast('Hãy dán phụ đề tiếng Anh.'); return; }
+  if (Pl.lesson.vid && lines[0].s == null) { toast('Để đồng bộ với video, phụ đề cần có mốc thời gian. Hãy dán bản chép lời của YouTube (có số phút:giây) hoặc file .srt/.vtt.'); return; }
+  if (lines[0].s != null) { const m = buildLines({ cues: lines.map(x => ({ s: x.s, e: x.e, t: x.en })) }); if (m.length >= 3) lines = m; }
+  if (lines.length < 2) { if (!auto) toast('Phụ đề quá ngắn để tạo bài.'); return; }
+  align(lines, parseSubs(g('vpv'))); Pl.lesson.lines = lines.slice(0, 400);
+  if (!S.lessons.includes(Pl.lesson)) S.lessons.push(Pl.lesson); save(); Pl.err = null; Pl.i = 0; drawPrac(); toast('Đã tạo ' + Pl.lesson.lines.length + ' câu luyện tập.');
 }
 async function vlook(w) {
   w = clean(w).toLowerCase().replace(/[^a-z' -]/g, ''); if (!w) return;
@@ -201,6 +234,7 @@ document.addEventListener('click', async e => {
   const b = e.target.closest('[data-act]'); if (!b || !/^v/.test(b.dataset.act)) return; const d = b.dataset;
   switch (d.act) {
     case 'vlink': openFromInput(); break;
+    case 'vdiag': diag(); break;
     case 'vopen': { const l = SAMPLES.concat(S.lessons || []).find(x => x.id === d.id); if (!l) return; leave(); Pl = newPl(l); render(); break; }
     case 'vdel': S.lessons = S.lessons.filter(x => x.id !== d.id); save(); render(); break;
     case 'vback': leave(); render(); break;
@@ -230,12 +264,7 @@ document.addEventListener('click', async e => {
       if (w) toast('Từ này đã có trong danh sách của bạn.'); else { S.words.push({ id: uid(), en, vi, ex: (Pl.ctx || '').slice(0, 200), st: 'new', sk: 0, wr: 0, set: 'Video: ' + Pl.lesson.title.slice(0, 60) }); save(); hdr(); toast('Đã thêm vào học, kèm câu trong bài làm ví dụ.'); }
       break;
     }
-    case 'vpsave': {
-      const g = id => document.getElementById(id).value, lines = parseSubs(g('vpe'));
-      if (!lines.length) return toast('Hãy dán phụ đề tiếng Anh.');
-      if (Pl.lesson.vid && lines[0].s == null) return toast('Để đồng bộ với video, phụ đề cần có mốc thời gian (.srt, .vtt hoặc dạng 0:05 nội dung).');
-      align(lines, parseSubs(g('vpv'))); Pl.lesson.lines = lines.slice(0, 400); if (!S.lessons.includes(Pl.lesson)) S.lessons.push(Pl.lesson); save(); Pl.err = null; drawPrac(); break;
-    }
+    case 'vpsave': makeFromPaste(false); break;
   }
 });
 const st = document.createElement('style');
